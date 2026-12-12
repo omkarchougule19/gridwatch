@@ -285,6 +285,8 @@ The ablation shows the day-ahead price carries most of the signal, so we also as
 
 ![Figure 12: logistic regression improved one decision at a time](visuals/12_one_model_ladder.png)
 
+**Final predictions.** `scripts/predict.py` writes the improved model's warning for every test hour to `reports/predictions_final.csv`, using ex-ante prices for MISO so that every input is public at 2 PM. It reaches 76% recall at 22% precision in MISO and 54% recall at 3% precision in ERCOT.
+
 **Takeaway:** at 2 PM the day-ahead market already summarizes most of what our public inputs say about tomorrow's spikes. Our model turns that price into a calibrated probability, but we have no evidence that it ranks risk better than the market. This comparison was added after the main test results had been seen, so we did not use it to select a model.
 
 ## 5. Discussion, limitations and future work
@@ -321,6 +323,7 @@ python scripts/evaluate.py --tag final --models logreg-no_rel rule knn naive_bay
 python scripts/da_price_reference.py      # section 4.9: day-ahead price alone
 python scripts/one_model.py --test        # section 4.9: improved logistic regression
 python scripts/download/miso_exante.py; python scripts/exante_check.py   # MISO price-timing check
+python scripts/predict.py                 # final predictions for every test hour
 python scripts/make_visuals.py
 ```
 Chronos: `notebooks/chronos_colab.ipynb`. The decision log is in `DECISIONS.md`.

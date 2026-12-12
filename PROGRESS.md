@@ -1,4 +1,6 @@
-# Progress (updated 2026-11-18)
+# Progress (updated 2026-12-12)
+
+**Latest:** improved logistic regression (`scripts/one_model.py`), day-ahead price reference, MISO price-timing check and final predictions (`scripts/predict.py`) are done: DECISIONS.md sections 27-28. Still open: slide corrections and recording (`docs/video_script.md`), second window review, each member confirming their contributions row, report PDF.
 
 The full log of decisions and findings is in [DECISIONS.md](DECISIONS.md). Append to it each session.
 **Final project due Sun Dec 13, 11:59pm. It cannot be late.**
