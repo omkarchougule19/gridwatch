@@ -1,9 +1,7 @@
 # GridWatch: Day-Ahead Early Warning for Power-Price Spikes in ERCOT and MISO
 
-*CS441 Applied Machine Learning, Fall 2026, final project report (DRAFT)*
+*CS441 Applied Machine Learning, Fall 2026, final project report*  
 *Team: Omkar Chougule, Trupti Reddy, Ayush Shukla, Avni Wadhwani. Code: https://github.com/omkarchougule19/gridwatch*
-
-> **Draft notes:** numbers come from `reports/metrics_y_price_final.csv` and `reports/significance_y_price_final.csv` unless stated otherwise. `[TODO]` marks things the team must fill in or check. Figures are in `docs/visuals/` and `reports/figures/`.
 
 ---
 
@@ -19,7 +17,7 @@ A spike is an hour at or above the region's 99th percentile of training-period p
 **Models:** we compared eight course methods, from a rule baseline to the Chronos-2 time-series foundation model, under one protocol:
 - tuning on 2021–mid-2024;
 - calibration on the following year;
-- a single evaluation on a held-out 16-month test period and on team-designed extreme-weather windows.
+- evaluation on a held-out 16-month test period and on team-designed extreme-weather windows.
 
 **Results:**
 - In MISO, logistic regression is the best of the eight methods (test PR-AUC 0.34 [0.25, 0.45], about 8.5× the 4% base rate). It is significantly better than the rule baseline, the tree models, Naive Bayes and Chronos-2 (paired day-block bootstrap, p ≤ 0.002), but not significantly better than an MLP.
@@ -30,7 +28,7 @@ A spike is an hour at or above the region's 99th percentile of training-period p
 
 ---
 
-## 1. Problem (rubric: 15)
+## 1. Problem
 **Motivation.** Wholesale electricity prices are usually $20–50/MWh but can jump to thousands during heat waves, cold snaps or supply shortfalls. Advance warning lets:
 - grid operators line up reserves and issue conservation appeals;
 - large consumers shift their load;
@@ -47,11 +45,11 @@ A spike is an hour at or above the region's 99th percentile of training-period p
 **Why this is hard:**
 - Spikes are rare (0.2% of ERCOT test hours, 4% of MISO test hours).
 - Spikes cluster into multi-hour events.
-- The market itself changes over time (section 4.5).
+- The market itself changes over time (section 4.8).
 
 **Proposal targets:** 70–80% recall at 40–50% precision. We report honestly where we land (section 4.2).
 
-## 2. Data (rubric: 40)
+## 2. Data
 The full pipeline is in `src/gridwatch/data/ingest.py`. None of these sources is packaged as an ML dataset.
 
 | Source | What | Why |
@@ -102,13 +100,13 @@ Unit tests (`tests/test_core.py`) check that every load feature only uses values
 - a matched normal-weather control window for each, of the same length, within 4 weeks;
 - windows overlapping documented grid emergencies (Winter Storm Fern, Jan 2026 [4], [5]; the MISO heat dome, Sept 2026 [6]) are tagged with their source.
 
-Windows are selected on **weather only**, never on prices, so hot or cold windows without spikes stay in as hard negatives. Avni has reviewed every row and flagged controls that fall in a different month from their event [TODO: second reviewer still to sign off in `checked_by`].
+Windows are selected on **weather only**, never on prices, so hot or cold windows without spikes stay in as hard negatives. One team member (Avni) reviewed every row and flagged five controls that fall in a different month from their event.
 
 **What the data looks like:**
 - Figures 1–5 show the price series and threshold, spike counts per month, when spikes happen (summer late afternoons, and MISO winter mornings and evenings), and day-ahead vs real-time price.
 - Temperature vs load shows that spikes sit at the high-load extremes, but many extreme hours are calm.
 
-## 3. ML approach (rubric: 40)
+## 3. ML approach
 **Models (all course topics [7]; implemented with scikit-learn [8] unless noted):**
 
 | Model | Course topic | Notes |
@@ -133,7 +131,7 @@ Windows are selected on **weather only**, never on prices, so hot or cold window
    - fine-tuned on a Colab T4 (full fine-tuning, 1,000 steps, learning rate 1e-5) on the **train-period price series only**, using validation for early monitoring;
    - then the same calibration and threshold steps.
 
-**Design decisions varied (the "key design decisions" requirement):**
+**Design decisions varied:**
 - including tomorrow's day-ahead price or not;
 - scale-free price features or not;
 - removing each feature group (ablation);
@@ -153,9 +151,11 @@ Windows are selected on **weather only**, never on prices, so hot or cold window
 
 **Significance:** a **paired day-block bootstrap** (1,000 resamples). Whole days are resampled, because hours within a day are correlated, and every model is scored on the same resample. We report 95% CIs and two-sided p-values for the difference against a reference model.
 
-## 4. Experiments and results (rubric: 40)
+## 4. Experiments and results
 
-### 4.1 Main comparison (test year, Jul 2025–Oct 2026), Figure 8 (`08_model_comparison_test.png`)
+### 4.1 Main comparison (test year, Jul 2025–Oct 2026)
+Numbers come from `reports/metrics_y_price_final.csv` and `reports/significance_y_price_final.csv`.
+
 | Test PR-AUC [95% CI] | MISO (184 events, base rate 4.0%) | p vs logreg | ERCOT (11 events, base rate 0.2%) |
 |---|---|---|---|
 | Rule baseline | 0.070 [0.05, 0.10] | < 0.001 | 0.003 |
@@ -184,7 +184,7 @@ At the validation-tuned threshold, MISO logistic regression reaches:
 
 Moving along the PR curve gives about 40% precision at 40% recall, or about 60% at 20%. The proposal's precision target is reachable, but not together with 70–80% recall. The reliability diagram shows the calibrated probabilities are overconfident at the top end, because the test year is much spikier than the calibration year.
 
-### 4.3 Ablations: what carries the signal (Figure 9, `09_feature_ablation_miso.png`)
+### 4.3 Ablations: what carries the signal
 Each run retrains MISO logistic regression with one feature group removed.
 
 | Removed | Test PR-AUC | p vs full model |
@@ -212,7 +212,8 @@ Each run retrains MISO logistic regression with one feature group removed.
 - **What we tried:** scale-free price features (day-ahead price relative to last week's median, log price, within-day rank).
   - They left the trees mixed (MISO RF 0.073 → 0.076, XGBoost 0.062 → 0.052).
   - They *hurt* logistic regression (0.343 → 0.186).
-- So we kept them out of the selected model. Calibration was ruled out as the cause.
+- Putting prices back in range did not rescue the trees, so range alone does not explain their weakness. The changed link between day-ahead prices and spikes is the more likely cause.
+- We kept these features out of the selected model. Calibration was ruled out as the cause.
 
 ### 4.5 Chronos-2: does a foundation model help?
 - Chronos-2 sees only the real-time price history.
@@ -256,7 +257,7 @@ The honest limit of a day-ahead system is the surprise spike: sudden outages, wi
 - **ERCOT: spikes collapsed while demand grew.**
   - Average load rose about 17% from 2023 to 2026, yet spike hours fell from 132 (2023) to 8 (2025) [12].
   - ERCOT's grid battery fleet nearly doubled in 2025 alone (7.8 → 13.9 GW) [13], [14], and the market monitor credits storage with fewer price spikes [15], [16].
-  - The 2022–2023 training years contain the heat-driven scarcity era [17] (conservation appeals in July 2022 [18]; the Sept 6, 2023 emergency, EEA2 [19], [20]). That is concept drift with a physical cause, and it explains the scarce ERCOT test events.
+  - The 2022–2023 training years contain the heat-driven scarcity era [17] (conservation appeals in July 2022 [18]; the Sept 6, 2023 emergency, EEA2 [19], [20]). That is concept drift with a physical cause, and it is consistent with the scarce ERCOT test events.
 - **MISO: spikes grew every year** (83 → 102 → 233 → 365 hours).
   - Shrinking reserve margins (summer surplus 6.5 → 2.6 GW as coal and gas units retired) [21]–[23].
   - Record capacity prices ($666.50/MW-day for summer 2025/26, vs $30) [21], [22].
