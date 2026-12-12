@@ -31,4 +31,4 @@ GridWatch is a **classifier, not a price forecaster**.
 
 Figures 12–14 come from `python scripts/one_model.py --test`.
 
-**Also see `reports/figures/`:** precision-recall curves and reliability (calibration) plots per region, for example `pr_calib_MISO_test_y_price.png`.
+**Also see `reports/figures/`:** precision-recall curves and reliability (calibration) plots per region, for example `pr_calib_MISO_test_y_price_final.png`.

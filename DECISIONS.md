@@ -290,7 +290,7 @@ Citations were written from memory. **Check the exact titles and report IDs befo
   - Full table: `reports/metrics_y_price.csv`.
   - Bootstrap vs rule: `reports/significance_y_price_vs_rule.csv`.
   - Bootstrap vs the best MISO model: `reports/significance_y_price_vs_logreg-no_rel.csv`.
-  - Figures: `reports/figures/pr_calib_{ERCOT,MISO}_test_y_price.png`.
+  - Figures: `reports/figures/pr_calib_{ERCOT,MISO}_test_y_price_final.png`.
 
 | test PR-AUC [95% CI] | ERCOT | MISO |
 |---|---|---|
@@ -344,7 +344,7 @@ Citations were written from memory. **Check the exact titles and report IDs befo
   - MISO test scores higher than val for every model, consistent with spikes being more frequent and more persistent in the test period (§20).
   - The comparison is still fair: Chronos gets the same issue-time information as the price-history features, minus the DA price, weather and load.
   - A possible extension (TA question 9) is fine-tuning Chronos-2 with covariates: the DA price as a known-future covariate, plus load forecast and temperature.
-- **Output files:** `reports/metrics_y_price_chronos.csv`, `significance_y_price_chronos.csv`, `significance_y_price_chronos_ft_vs_zs.csv`, and figures tagged `_chronos`.
+- **Output files:** `reports/metrics_y_price_chronos.csv`, `significance_y_price_chronos.csv`, `significance_y_price_chronos_ft_vs_zs.csv`.
 
 ## 25. TA guidance and trends/news analysis (2026-11-18)
 - **TA:** no new regions (PJM was not possible anyway: non-member accounts get limited API access). Keep the well-tuned models and look for interesting trends and the news behind them.
