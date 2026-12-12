@@ -377,3 +377,16 @@ Citations were written from memory. **Check the exact titles and report IDs befo
   - The matched-normal days still held 51 spike hours (10% of their hours), so many MISO spikes happen in mild weather: surprise spikes again.
 - **ERCOT's hottest week, Aug 17–24, 2026 (109 °F forecast, about 90 GW load):** only 1 spike hour. Batteries absorbed the heat (§25), and the model stayed mostly quiet: mean P = 0.00, 23 alert hours in 11 days.
 - **kNN and Chronos on ERCOT:** they alert every hour (alert_rate 1.0) because of degenerate val thresholds; their PR-AUC is still valid.
+
+## 27. One-model version: logistic regression (2026-12-12)
+- **Why:** the user asked for a single course model, with its improvement shown step by step. Script: `scripts/one_model.py`; write-up: `docs/report_one_model.md`. The multi-model comparison is kept unchanged.
+- **Selection:** C by time-series CV on train; each step kept only if MISO val PR-AUC rises. Kept: prices, class weights, penalty (L1 replaces L2), log prices, monthly retraining. Rejected: relative prices.
+- **MISO test PR-AUC:** 0.124 (plain) → 0.448 (final). Step 6, without monthly retraining, scored 0.466 on test; not re-selected.
+- **Important reference we had not reported before:** ranking by the target hour's DA price alone scores 0.467 on MISO test (val 0.343). The final model does not beat it, and the earlier logreg-no_rel (0.343) is significantly worse than it (p < 0.002, `scripts/da_price_reference.py`). Added to `docs/report_draft.md` as section 4.9, plus the abstract, 4.1, 5 and 6.
+- Outputs: `reports/one_model_{ladder_val,metrics,significance}.csv`, figures 12–14.
+
+## 28. MISO day-ahead price timing (2026-12-12)
+- **Finding:** `da_price` for MISO is the EX-POST day-ahead LMP. BPM-002-r23 posts ex-ante LMPs at 13:30 ET (12:30 CT) and ex-post LMPs between 13:30 and 16:30 ET (12:30-15:30 CT), so ex-post can arrive after the 14:00 CT issue time.
+- **Check:** ex-ante prices downloaded for all 1,400 days (`scripts/download/miso_exante.py`); key models refitted (`scripts/exante_check.py`, `reports/exante_check.csv`). Test PR-AUC ex-post -> ex-ante: logreg-no_rel 0.343 -> 0.347, improved logreg 0.448 -> 0.449, DA price alone 0.467 -> 0.468.
+- **Decision:** keep the frozen ex-post results and report the check. A deployed version should use ex-ante prices. The other models and the ablations were not rerun.
+- The manual revision is from 2022; no newer revision was found.

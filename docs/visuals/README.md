@@ -21,9 +21,14 @@ GridWatch is a **classifier, not a price forecaster**.
 | 5 | `05_temperature_load_spikes.png` | Forecast temperature vs load, with spike hours in orange | The intuitive weather story (heat and cold drive load and stress), and why it isn't enough: many high-load hours are calm |
 | 6 | `06_what_is_known_when.png` | Timeline of what information is available at the 2 PM issue time | The no-leakage rule behind every feature |
 | 7 | `07_example_test_week.png` | The MISO test week with the most spikes: actual price (top), the model's day-ahead probability (bottom) | What a forecast actually looks like in use |
-| 8 | `08_model_comparison_test.png` | Test PR-AUC for all models, with 95% bootstrap CIs and the random-guess line | Headline result: logistic regression is best in MISO; ERCOT CIs are too wide to pick a winner |
+| 8 | `08_model_comparison_test.png` | Test PR-AUC for all models and for the day-ahead price alone, with 95% bootstrap CIs and the random-guess line | Headline result: in MISO logistic regression is the best learned model, but the day-ahead price alone ranks better; ERCOT CIs are too wide to pick a winner |
 | 9 | `09_feature_ablation_miso.png` | MISO test PR-AUC when each feature group is removed | Removing the day-ahead price halves the score; weather and load add nothing on top of it |
 | 10 | `10_spikes_and_news.png` | Monthly spike hours annotated with the real-world events behind them | Ties the data to news: heat waves, winter storms, the ERCOT battery boom (sources in `docs/trends_and_news.md`) |
 | 11 | `11_load_vs_spike_hours_by_year.png` | Yearly average load vs yearly spike hours | ERCOT's load rises while its spikes collapse (batteries); MISO's spikes grow 3–4× (tighter supply) |
+| 12 | `12_one_model_ladder.png` | MISO test PR-AUC as logistic regression is improved one decision at a time | How each course idea changes the score, next to the day-ahead price alone |
+| 13 | `13_one_model_weights.png` | Largest weights of the improved model | It relies mostly on tomorrow's day-ahead price |
+| 14 | `14_one_model_pr_calibration.png` | Precision-recall and calibration of the improved model | The alert trade-off, and how far the probabilities can be trusted |
+
+Figures 12–14 come from `python scripts/one_model.py --test`.
 
 **Also see `reports/figures/`:** precision-recall curves and reliability (calibration) plots per region, for example `pr_calib_MISO_test_y_price.png`.

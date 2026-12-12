@@ -214,11 +214,14 @@ def fig_models(cfg):
     met = met[met.view == "test"].drop_duplicates(["region", "model"]).set_index(["region", "model"])
     sig = sig[sig.view == "test"].drop_duplicates(["region", "model"]).set_index(["region", "model"])
     fig, axes = plt.subplots(1, 2, figsize=(11, 4.6), sharey=True)
-    order = list(NAMES)
+    ref = pd.read_csv(rep / "da_price_reference.csv").query("view == 'test' and model == 'da_price_alone'").set_index("region")
+    names = {"da": "Day-ahead price alone (no ML)", **NAMES}
+    order = list(names)
     for ax, r in zip(axes, ("MISO", "ERCOT")):
         v = met.loc[r].reindex(order)["pr_auc"]
-        lo, hi = sig.loc[r].reindex(order)["pr_auc_lo"], sig.loc[r].reindex(order)["pr_auc_hi"]
-        colors = [ORANGE if n == "logreg-no_rel" else BLUE for n in order]
+        lo, hi = sig.loc[r].reindex(order)["pr_auc_lo"].copy(), sig.loc[r].reindex(order)["pr_auc_hi"].copy()
+        v["da"], lo["da"], hi["da"] = ref.loc[r, ["pr_auc", "pr_auc_lo", "pr_auc_hi"]]
+        colors = [GRAY if n == "da" else ORANGE if n == "logreg-no_rel" else BLUE for n in order]
         ypos = np.arange(len(order))[::-1]
         ax.barh(ypos, v, color=colors, height=0.62)
         ax.errorbar(v, ypos, xerr=[v - lo, hi - v], fmt="none", ecolor=INK, elinewidth=1, capsize=2)
@@ -227,12 +230,12 @@ def fig_models(cfg):
         ax.text(base, -0.9, f" random guess = {base:.1%}", fontsize=8, color=MUTED)
         for yp, val in zip(ypos, v):
             ax.text(val + 0.005, yp + 0.18, f"{val:.2f}", fontsize=8, color=INK)
-        ax.set_yticks(np.arange(len(order))[::-1], [NAMES[n] for n in order])
+        ax.set_yticks(np.arange(len(order))[::-1], [names[n] for n in order])
         ev = int(met.loc[(r, "rule"), "n_events"])
         ax.set_title(f"{r} test year ({ev} spike events)")
         ax.set_xlabel("PR-AUC (higher is better), with 95% CI")
         ax.set_ylim(-1.2, len(order) - 0.4)
-    fig.suptitle("Logistic regression wins in MISO; ERCOT has too few events for clear winners (wide CIs)",
+    fig.suptitle("MISO: logistic regression is the best learned model, but the day-ahead price alone ranks better. ERCOT: too few events",
                  x=0.01, ha="left", fontsize=12, color=INK)
     save(fig, "08_model_comparison_test.png")
 

@@ -1,7 +1,7 @@
 # GridWatch: Day-Ahead Early Warning for Power-Price Spikes in ERCOT and MISO
 
 *CS441 Applied Machine Learning, Fall 2026, final project report (DRAFT)*
-*Team: [names]. Code: https://github.com/omkarchougule19/gridwatch*
+*Team: Omkar Chougule, Trupti Reddy, Ayush Shukla, Avni Wadhwani. Code: https://github.com/omkarchougule19/gridwatch*
 
 > **Draft notes:** numbers come from `reports/metrics_y_price_final.csv` and `reports/significance_y_price_final.csv` unless stated otherwise. `[TODO]` marks things the team must fill in or check. Figures are in `docs/visuals/` and `reports/figures/`.
 
@@ -22,8 +22,9 @@ A spike is an hour at or above the region's 99th percentile of training-period p
 - a single evaluation on a held-out 16-month test period and on team-designed extreme-weather windows.
 
 **Results:**
-- In MISO, logistic regression is best (test PR-AUC 0.34 [0.25, 0.45], about 8.5× the 4% base rate). It is significantly better than the rule baseline, the tree models, Naive Bayes and Chronos-2 (paired day-block bootstrap, p ≤ 0.002), but not significantly better than an MLP.
+- In MISO, logistic regression is the best of the eight methods (test PR-AUC 0.34 [0.25, 0.45], about 8.5× the 4% base rate). It is significantly better than the rule baseline, the tree models, Naive Bayes and Chronos-2 (paired day-block bootstrap, p ≤ 0.002), but not significantly better than an MLP.
 - Ablations show that most of the signal comes from tomorrow's day-ahead market price.
+- **That price alone is a stronger ranking than our models.** Ranking MISO hours by it, with no learning, scores 0.47, significantly better than the logistic regression (p < 0.002). Improving the logistic regression with log prices, an L1 penalty and monthly retraining raises it to 0.45, which closes most of the gap but does not beat the market price (section 4.9).
 - The model catches nearly all spike hours of headline events such as Winter Storm Fern, but only 62% of "surprise" spikes that the day-ahead market did not anticipate.
 - ERCOT's spikes almost vanished after 2023, consistent with its battery-storage build-out, leaving too few test events (11) to separate models.
 
@@ -69,7 +70,9 @@ The full pipeline is in `src/gridwatch/data/ingest.py`. None of these sources is
 - price and load history up to the issue time;
 - lags of at least 48 hours relative to the target hour;
 - weather and load *forecasts* published before 2 PM;
-- the **day-ahead market price for the target hour**, which ERCOT posts at about 13:30 CT and MISO at about 12:30 CT [TODO verify the MISO posting time].
+- the **day-ahead market price for the target hour**, which ERCOT posts at about 13:30 CT. MISO posts *ex-ante* prices at 12:30 CT and *ex-post* prices between 12:30 and 15:30 CT [28].
+
+**A timing caveat for MISO.** Our MISO table holds the ex-post prices, which can appear after 2 PM. We therefore downloaded the ex-ante prices for all 1,400 days and refitted the key models with them as tomorrow's price (`scripts/exante_check.py`). The two versions differ by a median of $0.01/MWh, and by more than about $2 in only 1% of hours. MISO test PR-AUC barely moves: logistic regression 0.343 → 0.347, the improved version in section 4.9 0.448 → 0.449, and the day-ahead price alone 0.467 → 0.468. Other MISO numbers in this report use the ex-post prices.
 
 Unit tests (`tests/test_core.py`) check that every load feature only uses values available at the issue time, that weather forecasts never come from a later model run, and that the scale-free price features use only past prices.
 
@@ -89,17 +92,17 @@ Unit tests (`tests/test_core.py`) check that every load feature only uses values
 
 | | Train events / spike hours | Val events | Test events / spike hours |
 |---|---|---|---|
-| ERCOT (≥ $329) | 105 | 11 | 11 / 26 |
-| MISO (≥ $111) | 101 | 89 | 184 / 473 |
+| ERCOT (≥ $329) | 105 / 285 | 11 | 11 / 26 |
+| MISO (≥ $111) | 101 / 132 | 89 | 184 / 473 |
 
-(Events are spike hours merged when less than 6 hours apart.) [TODO: confirm the train spike-hour counts from `scripts/count_events.py`.]
+(Events are spike hours merged when less than 6 hours apart.)
 
 **Team-designed evaluation set.** Besides the continuous test period we built **curated windows** (`scripts/curate_windows.py`, `data/external/test_events.csv`) with a rule fixed before looking at model output:
 - the 10 hottest and 10 coldest forecast days of the test period per region, grouped into windows;
 - a matched normal-weather control window for each, of the same length, within 4 weeks;
 - windows overlapping documented grid emergencies (Winter Storm Fern, Jan 2026 [4], [5]; the MISO heat dome, Sept 2026 [6]) are tagged with their source.
 
-Windows are selected on **weather only**, never on prices, so hot or cold windows without spikes stay in as hard negatives. Each row is checked by two team members [TODO: fill in `checked_by`].
+Windows are selected on **weather only**, never on prices, so hot or cold windows without spikes stay in as hard negatives. Avni has reviewed every row and flagged controls that fall in a different month from their event [TODO: second reviewer still to sign off in `checked_by`].
 
 **What the data looks like:**
 - Figures 1–5 show the price series and threshold, spike counts per month, when spikes happen (summer late afternoons, and MISO winter mornings and evenings), and day-ahead vs real-time price.
@@ -156,6 +159,7 @@ Windows are selected on **weather only**, never on prices, so hot or cold window
 | Test PR-AUC [95% CI] | MISO (184 events, base rate 4.0%) | p vs logreg | ERCOT (11 events, base rate 0.2%) |
 |---|---|---|---|
 | Rule baseline | 0.070 [0.05, 0.10] | < 0.001 | 0.003 |
+| *Day-ahead price alone (no ML)* | *0.467 [0.36, 0.58]* | < 0.001 | *0.256* |
 | kNN | 0.190 [0.12, 0.30] | < 0.001 | 0.229 * |
 | Naive Bayes | 0.157 [0.12, 0.21] | < 0.001 | 0.090 |
 | **Logistic regression** | **0.343 [0.25, 0.45]** | — | **0.238** [0.00, 0.45] |
@@ -165,9 +169,11 @@ Windows are selected on **weather only**, never on prices, so hot or cold window
 | Chronos-2 zero-shot | 0.199 [0.13, 0.28] | < 0.001 | 0.016 * |
 | Chronos-2 fine-tuned | 0.214 [0.15, 0.29] | 0.002 | 0.021 * |
 
+![Figure 8: test PR-AUC of all models and the day-ahead price alone](visuals/08_model_comparison_test.png)
+
 \* The val-tuned threshold degenerates to alerting every hour (alert rate 1.0), so these models have no usable operating point even where their PR-AUC is valid.
 
-- **MISO:** the validation pick (logistic regression) is also the best on test. It is significantly better than every model except the MLP.
+- **MISO:** the validation pick (logistic regression) is also the best learned model on test. It is significantly better than every other learned model except the MLP, but significantly worse than ranking by the day-ahead price alone (section 4.9).
 - **ERCOT:** every learned model beats the rule, but the confidence intervals are so wide that **no pairwise difference among the learned models is significant**. The val pick (MLP) is not the test best; we did not re-select on test.
 
 ### 4.2 Operating point vs the proposal's target (Figure `reports/figures/pr_calib_MISO_test_y_price_final.png`)
@@ -190,6 +196,8 @@ Each run retrains MISO logistic regression with one feature group removed.
 | load forecast | 0.345 | 0.30 |
 | calendar | 0.340 | 0.71 |
 
+![Figure 9: MISO feature ablation](visuals/09_feature_ablation_miso.png)
+
 - The day-ahead market price carries most of the signal. Weather and load add nothing *on top of it*, plausibly because the day-ahead market already prices the forecast weather and load.
 - Without any price information the model still roughly doubles the rule baseline.
 - On validation, adding the target-hour day-ahead price raised PR-AUC 3–6× (MISO 0.119 → 0.322; ERCOT 0.012 → 0.077).
@@ -211,7 +219,7 @@ Each run retrains MISO logistic regression with one feature group removed.
 - **Zero-shot:** in MISO it beats the rule (0.199 vs 0.070).
 - **Fine-tuning:** on our training prices it gave a small, **non-significant** gain (+0.015, p = 0.18).
 - **Against logistic regression** it remains well behind (p ≤ 0.002), consistent with the ablation: the price history alone misses the day-ahead market's information.
-- **A natural extension:** fine-tuning Chronos-2 with the day-ahead price as a known-future input, which the model supports [TODO: keep as future work, or mention the TA's view].
+- **A natural extension:** fine-tuning Chronos-2 with the day-ahead price as a known-future input, which the model supports, left as future work.
 
 ### 4.6 Team-designed curated windows
 | Curated PR-AUC | MISO (28 events, base rate 13%) | ERCOT (4 events) |
@@ -258,16 +266,37 @@ The honest limit of a day-ahead system is the surprise spike: sudden outages, wi
 
 Sources: [12]–[27]. These explanations are correlational; they are consistent with our data, but we did not test them causally.
 
+### 4.9 Does the model beat the day-ahead price itself?
+The ablation shows the day-ahead price carries most of the signal, so we also ask whether machine learning adds anything to it. The reference simply ranks hours by tomorrow's day-ahead price. Its alert level is tuned on validation like every other model's: $46/MWh in MISO and $95/MWh in ERCOT.
+
+| PR-AUC | MISO val | MISO test | MISO curated | ERCOT test |
+|---|---|---|---|---|
+| **Day-ahead price alone** | 0.343 | **0.467** [0.36, 0.58] | **0.650** | 0.256 |
+| Logistic regression (section 4.1) | 0.322 | 0.343 [0.25, 0.45] | 0.568 | 0.238 |
+| Improved logistic regression | 0.358 | 0.448 [0.33, 0.55] | 0.638 | 0.242 |
+
+- **The section 4.1 model is significantly worse than the price alone** on MISO test and on the curated windows (p < 0.002 for both). On validation the gap was small and not significant (p = 0.15). Calibration ties explain only part of it: before calibration the model scores 0.372 on test.
+- **Why a model that contains this price ranks worse than the price:** with few training spikes and about 40 correlated inputs, the other features add noise, and the raw price scale lets extreme values dominate.
+- **Fixing those two problems closes most of the gap.** We improved the logistic regression one decision at a time, keeping a step only if it raised MISO validation PR-AUC (`docs/report_one_model.md`). An L1 penalty, log prices and monthly retraining raise MISO test from 0.343 to 0.448. It is then not significantly different from the price alone (p = 0.052).
+- **Price timing does not change this.** With ex-ante prices the scores are 0.347, 0.449 and 0.468 (section 2).
+- **Alerts trade off differently.** On MISO test the price alone reaches 90% recall at 14% precision, and the improved model 76% recall at 22% precision. Much of that difference comes from monthly threshold updates: with the same updates, the price alone reaches 80% recall at 20% precision.
+- **ERCOT** shows no significant difference (11 events).
+
+![Figure 12: logistic regression improved one decision at a time](visuals/12_one_model_ladder.png)
+
+**Takeaway:** at 2 PM the day-ahead market already summarizes most of what our public inputs say about tomorrow's spikes. Our model turns that price into a calibrated probability, but we have no evidence that it ranks risk better than the market. This comparison was added after the main test results had been seen, so we did not use it to select a model.
+
 ## 5. Discussion, limitations and future work
+- **No demonstrated gain over the market price.** The strongest reference is the day-ahead price itself (section 4.9). Beating it probably needs information the market does not fully reflect.
 - **Drift is the central difficulty.** The two regions drifted in opposite directions. A single fixed split exposes this honestly; a rolling-origin evaluation is a natural next step.
-- **ERCOT is underpowered** at p99 (11 test events). A lower threshold (p98: about 34 test events) or pooling regions would add statistical power. We kept the pre-registered p99 definition [TODO: per TA guidance].
+- **ERCOT is underpowered** at p99 (11 test events). A lower threshold (p98: about 34 test events) or pooling regions would add statistical power. We kept the p99 definition, and on the TA's advice did not add regions.
 - **Calibration:** isotonic calibration on a calmer year leaves overconfident top probabilities in a spikier year.
 - **Feature scope:** no generator outages, wind/solar forecasts or gas prices. These would target exactly the "surprise" spikes we miss.
 - **Secondary label (operator alerts):** planned but not completed; we discuss documented operator emergencies qualitatively instead (section 4.8).
 - **Ethics and deployment:** a false-negative warning can mean an unprepared grid, while frequent false alarms erode trust. The alert threshold is a policy choice and should be set with the operator's costs in mind.
 
 ## 6. Conclusion
-Using only information public at 2 PM the day before, a calibrated logistic regression warns of MISO price spikes with test PR-AUC 0.34 (8.5× chance). It catches almost every hour of headline weather emergencies, and it significantly outperforms tree ensembles and a time-series foundation model.
+Using only information public at 2 PM the day before, a calibrated logistic regression warns of MISO price spikes with test PR-AUC 0.34 (8.5× chance). It catches almost every hour of headline weather emergencies, and it significantly outperforms tree ensembles and a time-series foundation model. It does not outperform the day-ahead price used on its own (0.47); an improved version reaches 0.45 and roughly matches it.
 
 The day-ahead market price is the key input, and the hard residual is the surprise spike the market itself did not foresee. ERCOT shows how quickly a market can change: its battery build-out made spikes rare enough that we cannot separate models there.
 
@@ -288,12 +317,15 @@ pip install -e ".[dev]"
 python -m gridwatch.data.ingest ...
 python scripts/train.py --model <name>
 python scripts/evaluate.py --tag final --models logreg-no_rel rule knn naive_bayes random_forest xgboost mlp chronos-zeroshot chronos-finetuned
+python scripts/da_price_reference.py      # section 4.9: day-ahead price alone
+python scripts/one_model.py --test        # section 4.9: improved logistic regression
+python scripts/download/miso_exante.py; python scripts/exante_check.py   # MISO price-timing check
 python scripts/make_visuals.py
 ```
 Chronos: `notebooks/chronos_colab.ipynb`. The decision log is in `DECISIONS.md`.
 
 ## References
-All online sources accessed Nov. 26, 2026.
+All online sources accessed Nov. 26, 2026, except [28], accessed Dec. 12, 2026.
 
 [1] U.S. Energy Information Administration, "Hourly electric grid monitor (Form EIA-930)," API v2, dataset electricity/rto/region-data. [Online]. Available: https://www.eia.gov/electricity/gridmonitor/
 
@@ -348,3 +380,5 @@ All online sources accessed Nov. 26, 2026.
 [26] A. Durish Cook, "MISO enters Max Gen emergency in arctic blast," *RTO Insider*, Jan. 24, 2026. [Online]. Available: https://www.rtoinsider.com/124096-miso-enters-max-gen-emergency-in-arctic-blast/
 
 [27] D. B. Patton, "IMM quarterly report: Summer 2025," Potomac Economics, presented to the MISO Market Subcommittee, Sep. 30, 2025. [Online]. Available: https://www.potomaceconomics.com/wp-content/uploads/2025/11/IMM-Quarterly-Report_Summer-2025-MSC.pdf
+
+[28] MISO, *Energy and Operating Reserve Markets Business Practices Manual*, BPM-002-r23, effective Sep. 30, 2022. [Online]. Available: https://psc.ky.gov/pscecf/2022-00402/rick.lovekamp@lge-ku.com/06092023010851/09-PSC_DR4_LGE_KU_Attach_to_Q04(b)_-_MISO_BPM_002_-_Attach_6.pdf

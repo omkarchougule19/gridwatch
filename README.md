@@ -55,6 +55,9 @@ python -m gridwatch.data.ingest --region ERCOT --start 2021-04-01 --end 2026-10-
 python scripts/count_events.py                       # check event counts before fixing the test window
 python scripts/train.py --model xgboost              # CV search on train, calibrate + set the threshold on val
 python scripts/train.py --model xgboost --drop temp_ cdd hdd    # ablation (design-decision comparison)
+python scripts/da_price_reference.py                 # is any model better than the day-ahead price alone?
+python scripts/one_model.py --test                   # logistic regression improved step by step (docs/report_one_model.md)
+python scripts/download/miso_exante.py && python scripts/exante_check.py    # MISO price-timing check
 python scripts/evaluate.py --models rule logreg random_forest xgboost mlp knn naive_bayes
 #   -> reports/metrics_*.csv, significance_*.csv (paired bootstrap vs the first model), figures/ (PR + reliability)
 ```

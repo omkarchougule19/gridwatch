@@ -64,7 +64,8 @@ def weather_features(df: pd.DataFrame, tz: str, include_target_da: bool = False)
     if "temp_f_fcst" in out:
         out["cdd"] = (out["temp_f_fcst"] - 65).clip(lower=0)
         out["hdd"] = (65 - out["temp_f_fcst"]).clip(lower=0)
-    # Day-ahead market price for the TARGET hour: posted ~13:30 CT on D-1 (ERCOT DAM; MISO ~12:30 CT),
+    # Day-ahead market price for the TARGET hour: posted ~13:30 CT on D-1 (ERCOT DAM; MISO ex-ante 12:30 CT;
+    # our MISO table holds ex-post prices, posted 12:30-15:30 CT: see scripts/exante_check.py),
     # i.e. before the 14:00 issue time, so it is known when the warning is made (DECISIONS.md §20).
     if include_target_da and "da_price" in df:
         out["da_price_target"] = df["da_price"]
