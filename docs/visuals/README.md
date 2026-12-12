@@ -15,7 +15,7 @@ GridWatch is a **classifier, not a price forecaster**.
 | # | File | What it shows | Why it matters for the project |
 |---|---|---|---|
 | 1 | `01_prices_and_threshold.png` | Daily max real-time price, 2021–2026, with the spike threshold and the train/val/test periods shaded | What the target is: rare excursions above a line. Prices are normally $20–50/MWh |
-| 2 | `02_spike_hours_per_month.png` | Spike hours per month in each region | The core difficulty: ERCOT spikes nearly vanish after 2023, while MISO's grow in the test period (opposite drift) |
+| 2 | `02_spike_hours_per_month.png` | Spike hours per month in each region | The core difficulty: ERCOT spikes become much rarer after 2023, while MISO's grow in the test period (opposite drift) |
 | 3 | `03_when_spikes_happen.png` | Spike rate by hour of day × month | Why calendar features exist: spikes concentrate in summer late afternoons, and in MISO also on winter mornings and evenings |
 | 4 | `04_dayahead_vs_realtime.png` | Tomorrow's day-ahead price vs the real-time price, train (gray) vs test (blue) | The strongest signal, plus the drift that breaks tree models: in MISO the test points go beyond the training range |
 | 5 | `05_temperature_load_spikes.png` | Forecast temperature vs load, with spike hours in orange | The intuitive weather story (heat and cold drive load and stress), and why it isn't enough: many high-load hours are calm |
@@ -23,7 +23,7 @@ GridWatch is a **classifier, not a price forecaster**.
 | 7 | `07_example_test_week.png` | The MISO test week with the most spikes: actual price (top), the model's day-ahead probability (bottom) | What a forecast actually looks like in use |
 | 8 | `08_model_comparison_test.png` | Test PR-AUC for all models and for the day-ahead price alone, with 95% bootstrap CIs and the random-guess line | Headline result: in MISO logistic regression is the best learned model, but the day-ahead price alone ranks better; ERCOT CIs are too wide to pick a winner |
 | 9 | `09_feature_ablation_miso.png` | MISO test PR-AUC when each feature group is removed | Removing the day-ahead price halves the score; weather and load add nothing on top of it |
-| 10 | `10_spikes_and_news.png` | Monthly spike hours annotated with the real-world events behind them | Ties the data to news: heat waves, winter storms, the ERCOT battery boom (sources in `docs/trends_and_news.md`) |
+| 10 | `10_spikes_and_news.png` | Monthly spike hours annotated with the real-world events behind them | Ties the data to news: heat waves, winter storms, the ERCOT battery build-out (sources in `docs/trends_and_news.md`) |
 | 11 | `11_load_vs_spike_hours_by_year.png` | Yearly average load vs yearly spike hours | ERCOT's load rises while its spikes become rare (alongside its battery build-out); MISO's spikes grow more than 4× from 2023 to 2026 (alongside tighter supply) |
 | 12 | `12_one_model_ladder.png` | MISO test PR-AUC as logistic regression is improved one decision at a time | How each course idea changes the score, next to the day-ahead price alone |
 | 13 | `13_one_model_weights.png` | Largest weights of the improved model | It relies mostly on tomorrow's day-ahead price |

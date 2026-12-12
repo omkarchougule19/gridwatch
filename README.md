@@ -1,70 +1,116 @@
 # GridWatch
 
-A 24-hour early warning for power grid stress and price spikes on ERCOT and MISO. This is the CS 441 (Fall 2026) final project.
+**Day-ahead early warning for electricity price spikes in ERCOT (Texas) and MISO (central US).**
 
-GridWatch runs once a day at 14:00 local time and predicts, for each hour of the next day, the probability that the grid will be stressed.
-- **Primary label:** the real-time price goes above a spike threshold.
-- **Secondary label:** an operator emergency alert or notice is in effect.
+Every day at 2 PM Central, GridWatch estimates the probability that each hour of the next day will be a real-time price spike. A spike is an hour at or above the region's 99th percentile of training prices: $329/MWh in ERCOT and $111/MWh in MISO.
 
-Decisions and data findings are in [DECISIONS.md](DECISIONS.md). Status and next steps are in [PROGRESS.md](PROGRESS.md).
+CS 441 Applied Machine Learning, Fall 2026 final project by Omkar Chougule, Trupti Reddy, Ayush Shukla and Avni Wadhwani.
 
-## Layout
+**[Read the report (PDF)](docs/report_final.pdf)** · [Figures](docs/visuals/README.md) · [Final predictions](reports/predictions_final.csv) · [Decision log](DECISIONS.md)
 
-```
-configs/default.yaml        regions, data sources, label threshold, splits, the MODEL COMPARISON SET, evaluation
-data/interim/               cached raw pulls (git-ignored)
-data/processed/             one hourly table per region (git-ignored)
-data/external/              hand-curated: alerts.csv (secondary label), test_events.csv (curated test windows)
-src/gridwatch/
-  data/ingest.py            EIA-930, ERCOT/MISO prices (gridstatus), GFS day-ahead forecasts (Open-Meteo)
-  data/load.py              loads the hourly table, issue times, as-of join for forecasts
-  labels.py                 price/alert labels, groups stress hours into events
-  features.py               leak-safe calendar, holiday, lag, value-at-issue and forecast features
-  splits.py                 time-based train/val/test, curated-window mask
-  models/__init__.py        config-driven sklearn Pipeline factory (impute → scale → estimator)
-  models/rule_baseline.py   rule baseline (extreme temperature AND forecast load ≥ p95)
-  models/chronos_model.py   Chronos foundation model → P(price ≥ threshold)
-  evaluate.py               PR-AUC, P/R at threshold, event-level recall, Brier, paired block bootstrap
-scripts/                    count_events.py, train.py, evaluate.py
-tests/                      pytest
-```
+## Results
 
-## Models (course topic → model)
-| CS441 topic | Model (config key) |
-|---|---|
-| baseline | `rule` |
-| K-NN (wk 1–2) | `knn` |
-| linear classifiers (wk 4) | `logreg` |
-| Naive Bayes (wk 4) | `naive_bayes` |
-| trees / ensembles (wk 8) | `random_forest`, `xgboost` |
-| MLPs (wk 9) | `mlp` |
-| foundation models, 1-D signals (wk 12, 15) | `chronos` (zero-shot / fine-tuned on Colab) |
+Test period: July 2025 to October 2026, never used for training or model selection. The score is PR-AUC, where random guessing gives 0.04 in MISO and 0.002 in ERCOT.
 
-To add a model, add a config entry with `estimator`, `params`, and optionally `search` and `balance`. No new code is needed.
+| Model | MISO (184 events) | ERCOT (11 events) |
+|---|---|---|
+| Rule baseline | 0.070 | 0.003 |
+| XGBoost | 0.052 | 0.080 |
+| Random forest | 0.076 | 0.182 |
+| Naive Bayes | 0.157 | 0.090 |
+| kNN | 0.190 | 0.229 |
+| Chronos-2 (zero-shot / fine-tuned) | 0.199 / 0.214 | 0.016 / 0.021 |
+| MLP | 0.305 | 0.114 |
+| Logistic regression | 0.343 | 0.238 |
+| **Improved logistic regression** | **0.448** | **0.242** |
+| *Day-ahead market price alone, no ML* | *0.467* | *0.256* |
+
+![Test PR-AUC of the eight methods and the day-ahead price alone](docs/visuals/08_model_comparison_test.png)
+
+- **Logistic regression is the best of the eight methods in MISO**, significantly better than all the others except the MLP.
+- **It does not beat the market.** Ranking hours by tomorrow's day-ahead price alone scores higher. Log prices, an L1 penalty and monthly retraining close most of that gap (p = 0.052 for what remains).
+- **Surprise spikes are the hard part.** The first logistic regression catches 97% of MISO spike hours the market had already priced in, but 62% of those it had not.
+- **Many alerts are false alarms.** The improved model catches 76% of MISO spike hours at 22% precision.
+- **ERCOT is inconclusive**, with only 11 test events.
+
+## How it works
+
+1. **Data:** hourly load and load forecasts (EIA-930), real-time and day-ahead hub prices (ERCOT and MISO), and temperature forecasts as they were issued the day before (NOAA GFS via Open-Meteo).
+2. **Features:** about 50, including calendar, lagged prices and load, forecasts, and tomorrow's day-ahead price. Unit tests check for leakage past the 2 PM issue time.
+3. **Training:** tuned with time-series cross-validation on data up to June 2024, then calibrated and thresholded on July 2024 to June 2025.
+4. **Evaluation:** a continuous 16-month test period plus weather-selected windows that we designed, with significance from a paired day-block bootstrap.
+
+MISO's day-ahead prices in the main table can be posted after 2 PM. Refitting the key models with the version posted at 12:30 PM gives nearly the same scores ([`reports/exante_check.csv`](reports/exante_check.csv)), and the final predictions use that version.
 
 ## Setup
+
+Tested with Python 3.13 on Windows.
+
 ```bash
-python -m venv .venv && .venv\Scripts\activate
-pip install -e ".[dev]"            # add ".[chronos]" for torch + Chronos
-copy .env.example .env             # set EIA_API_KEY (free: https://www.eia.gov/opendata/)
+python -m venv .venv
+.venv\Scripts\activate             # macOS/Linux: source .venv/bin/activate
+pip install -e ".[dev]"
+python -m pytest
 ```
 
-## Workflow
+The tests need no data. To rebuild the data, copy `.env.example` to `.env` and add a free [EIA API key](https://www.eia.gov/opendata/).
+
+## Reproduce the results
+
+The data and trained models are not in the repository. All results CSVs are in `reports/`.
+
+**1. Download the data** (slow; run in Git Bash or another POSIX shell):
+
 ```bash
-python -m gridwatch.data.ingest --region ERCOT --start 2021-04-01 --end 2026-10-31   # same for MISO
-python scripts/count_events.py                       # check event counts before fixing the test window
-python scripts/train.py --model xgboost              # CV search on train, calibrate + set the threshold on val
-python scripts/train.py --model xgboost --drop temp_ cdd hdd    # ablation (design-decision comparison)
-python scripts/da_price_reference.py                 # is any model better than the day-ahead price alone?
-python scripts/one_model.py --test                   # logistic regression improved step by step (docs/report_one_model.md)
-python scripts/download/miso_exante.py && python scripts/exante_check.py    # MISO price-timing check
-python scripts/predict.py --region MISO --date 2026-01-26    # final predictions (all test days -> reports/predictions_final.csv)
-python scripts/evaluate.py --models rule logreg random_forest xgboost mlp knn naive_bayes
-#   -> reports/metrics_*.csv, significance_*.csv (paired bootstrap vs the first model), figures/ (PR + reliability)
+mkdir -p data/interim/chunks
+while read -r region start end; do
+  python scripts/download/fetch_chunk.py $region $start $end data/interim/chunks
+done < scripts/download/chunks.txt
+python scripts/download/assemble.py        # builds data/processed/{ERCOT,MISO}.parquet
+python scripts/download/miso_exante.py     # MISO prices posted at 12:30 PM
 ```
 
-## Guardrails (from the proposal review)
-- Use only weather forecasts **as issued** (the GFS run from the day before), never observed weather.
-- The price threshold is the primary label and operator alerts are the secondary label.
-- Report both the continuous test period and the curated windows, because balanced windows inflate precision.
-- Count events before fixing the test window. Add regions if events are scarce.
+**2. Train and evaluate:**
+
+```bash
+for m in rule knn naive_bayes random_forest xgboost mlp; do python scripts/train.py --model $m; done
+python scripts/train.py --model logreg --drop rel_      # the selected MISO model, saved as logreg-no_rel
+```
+
+For the two Chronos-2 models, zip the project as `gridwatch_colab.zip`, with everything inside a top-level folder named `AMLProject` (`pyproject.toml`, `configs/`, `src/`, `scripts/`, `data/external/` and `data/processed/`; leave out `.env` and `.venv`). Run [`notebooks/chronos_colab.ipynb`](notebooks/chronos_colab.ipynb) on a Colab GPU, upload the zip when asked, and put the downloaded files in `models/`. Then:
+
+```bash
+python scripts/evaluate.py --tag final --models logreg-no_rel rule knn naive_bayes random_forest xgboost mlp chronos-zeroshot chronos-finetuned
+```
+
+**3. Improved model and final predictions:**
+
+| Command | Result |
+|---|---|
+| `python scripts/da_price_reference.py` | Day-ahead price alone vs the trained models (uses the saved models) |
+| `python scripts/one_model.py --test` | Logistic regression improved one step at a time |
+| `python scripts/exante_check.py` | MISO price-timing check |
+| `python scripts/predict.py` | Warnings for every test hour, in `reports/predictions_final.csv` |
+| `python scripts/predict.py --region MISO --date 2026-01-26` | The same, and prints one day's 24-hour warning |
+
+## Repository layout
+
+```
+configs/default.yaml     regions, label threshold, splits and model settings
+src/gridwatch/           data loading, features, labels, splits, models and metrics
+scripts/                 training, evaluation, predictions and figures
+scripts/download/        data download and assembly
+notebooks/               Chronos-2 zero-shot and fine-tuning (Colab)
+data/external/           curated test windows, reviewed by two team members
+reports/                 metrics, significance tests and predictions
+docs/                    report, figures and supporting notes
+tests/                   label, leakage, split and metric tests
+```
+
+## More detail
+
+- [`docs/report_one_model.md`](docs/report_one_model.md): how logistic regression was improved step by step
+- [`docs/trends_and_news.md`](docs/trends_and_news.md): the grid events behind the spikes, with sources
+- [`PROGRESS.md`](PROGRESS.md): what was completed and what was not
+
+Data comes from the U.S. Energy Information Administration, ERCOT, MISO (through [gridstatus](https://github.com/gridstatus/gridstatus)), and NOAA GFS through [Open-Meteo](https://open-meteo.com/). Full references are in the report.

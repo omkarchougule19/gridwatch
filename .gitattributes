@@ -1,0 +1,2 @@
+# Read by a shell loop, so it must keep LF line endings on Windows too
+scripts/download/chunks.txt text eol=lf

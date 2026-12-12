@@ -1,7 +1,7 @@
 # Decisions and findings log
 
 A running record of what was decided and why, and what was found. Newest session first.
-Status and next steps are in [PROGRESS.md](PROGRESS.md).
+The project status is in [PROGRESS.md](PROGRESS.md).
 
 ---
 
@@ -382,7 +382,7 @@ Citations were written from memory. **Check the exact titles and report IDs befo
 - **Why:** the user asked for a single course model, with its improvement shown step by step. Script: `scripts/one_model.py`; write-up: `docs/report_one_model.md`. The multi-model comparison is kept unchanged.
 - **Selection:** C by time-series CV on train; each step kept only if MISO val PR-AUC rises. Kept: prices, class weights, penalty (L1 replaces L2), log prices, monthly retraining. Rejected: relative prices.
 - **MISO test PR-AUC:** 0.124 (plain) → 0.448 (final). Step 6, without monthly retraining, scored 0.466 on test; not re-selected.
-- **Important reference we had not reported before:** ranking by the target hour's DA price alone scores 0.467 on MISO test (val 0.343). The final model does not beat it, and the earlier logreg-no_rel (0.343) is significantly worse than it (p < 0.002, `scripts/da_price_reference.py`). Added to `docs/report_draft.md` as section 4.9, plus the abstract, 4.1, 5 and 6.
+- **Important reference we had not reported before:** ranking by the target hour's DA price alone scores 0.467 on MISO test (val 0.343). The final model does not beat it, and the earlier logreg-no_rel (0.343) is significantly worse than it (p < 0.002, `scripts/da_price_reference.py`). Added to `docs/report.md` as section 4.9, plus the abstract, 4.1, 5 and 6.
 - Outputs: `reports/one_model_{ladder_val,metrics,significance}.csv`, figures 12–14.
 
 ## 28. MISO day-ahead price timing (2026-12-12)

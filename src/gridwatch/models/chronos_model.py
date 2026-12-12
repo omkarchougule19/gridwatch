@@ -1,7 +1,8 @@
 """Chronos: forecast the next 24h of price with a pretrained time-series foundation model, then turn the
 quantile forecast into P(price >= spike threshold).
 
-Zero-shot: use the pretrained weights as they are. Fine-tuned: see the TODO in `fit` (needs a GPU, e.g. Colab).
+Zero-shot: use the pretrained weights as they are. Fine-tuned: done in
+notebooks/chronos_colab.ipynb (needs a GPU).
 Requires: pip install -e ".[chronos]"
 """
 from __future__ import annotations
@@ -43,8 +44,7 @@ class ChronosStress:
     def fit(self, series: pd.Series | None = None, **_):
         if self.pipeline is None:
             self._load()
-        # TODO fine-tuning: train on the train-split price/load series (see the chronos-forecasting
-        # training scripts or AutoGluon's Chronos fine-tune), then reload from the checkpoint.
+        # Loads the pretrained weights only; fine-tuning runs in notebooks/chronos_colab.ipynb.
         return self
 
     def predict_proba_from_history(self, history: pd.Series, issue_times, horizon: int = 34,
