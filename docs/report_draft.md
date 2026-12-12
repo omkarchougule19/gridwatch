@@ -25,7 +25,7 @@ A spike is an hour at or above the region's 99th percentile of training-period p
 - In MISO, logistic regression is best (test PR-AUC 0.34 [0.25, 0.45], about 8.5× the 4% base rate). It is significantly better than the rule baseline, the tree models, Naive Bayes and Chronos-2 (paired day-block bootstrap, p ≤ 0.002), but not significantly better than an MLP.
 - Ablations show that most of the signal comes from tomorrow's day-ahead market price.
 - The model catches nearly all spike hours of headline events such as Winter Storm Fern, but only 62% of "surprise" spikes that the day-ahead market did not anticipate.
-- ERCOT's spikes almost vanished after 2023, consistent with its battery-storage build-out, leaving too few test events (11) to separate models.
+- ERCOT's spikes became much rarer after 2023 (132 hours in 2023, 8 in 2025, 25 in Jan–Oct 2026), consistent with its battery-storage build-out, leaving too few test events (11) to separate models.
 
 ---
 
@@ -69,7 +69,7 @@ The full pipeline is in `src/gridwatch/data/ingest.py`. None of these sources is
 - price and load history up to the issue time;
 - lags of at least 48 hours relative to the target hour;
 - weather and load *forecasts* published before 2 PM;
-- the **day-ahead market price for the target hour**, which ERCOT posts at about 13:30 CT and MISO at about 12:30 CT [TODO verify the MISO posting time].
+- the **day-ahead market price for the target hour**, which ERCOT posts at about 13:30 CT and MISO by about 12:30 CT (1:30 PM Eastern) [28], both before the 2 PM issue time.
 
 Unit tests (`tests/test_core.py`) check that every load feature only uses values available at the issue time, that weather forecasts never come from a later model run, and that the scale-free price features use only past prices.
 
@@ -217,16 +217,22 @@ Each run retrains MISO logistic regression with one feature group removed.
 | Curated PR-AUC | MISO (28 events, base rate 13%) | ERCOT (4 events) |
 |---|---|---|
 | Rule | 0.178 | 0.015 |
+| kNN | 0.462 (p = 0.06) * | 0.397 * |
+| Naive Bayes | 0.353 (p = 0.006) | 0.140 |
 | **Logistic regression** | **0.568** [0.31, 0.77] | 0.349 |
+| Random forest | 0.220 (p < 0.001) | 0.262 |
+| XGBoost | 0.156 (p < 0.001) | 0.163 |
 | MLP | 0.473 (p = 0.32) | 0.196 |
-| Chronos-2 fine-tuned | 0.325 (p = 0.06) | 0.049 |
-| Random forest / XGBoost | 0.220 / 0.156 (p < 0.001) | 0.262 / 0.163 |
+| Chronos-2 zero-shot | 0.333 (p = 0.03) | 0.045 * |
+| Chronos-2 fine-tuned | 0.325 (p = 0.06) | 0.049 * |
+
+\* alerts on every hour (alert rate 1.0) at the validation-tuned threshold in that column. ERCOT has only 4 events here, so no ERCOT ranking is meaningful.
 
 Precision is inflated in this view because the windows are enriched with spikes, so we compare models *within* it only.
 
 Breakdown by window type (MISO, logistic regression):
-- documented events: **69 of 70** spike hours caught;
-- other extreme heat: 15 of 19;
+- documented events (Winter Storm Fern and Sept 2026 heat dome windows): **69 of 70** spike hours caught;
+- other extreme heat: 15 of 19 spike hours;
 - **matched normal-weather days: 33 of 51**. Spikes also happen in mild weather, and those are harder.
 
 ERCOT's hottest test week (Aug 17–24, 2026; forecast up to 109 °F, load about 90 GW) had only **one** spike hour, and the model correctly stayed mostly quiet.
@@ -237,7 +243,7 @@ We split the MISO test spike hours by whether the day-ahead market had already p
 - **"Surprise" spikes** (DA price below the threshold): 262 hours, **62% caught**.
 - ERCOT: 100% vs 20%.
 
-Named events show the same pattern:
+Named events (counted over the whole event, not just the curated windows) show the same pattern:
 - Winter Storm Fern (MISO, 69 of 69);
 - the Sept 2026 heat dome (15 of 15);
 - the June 2025 heat wave (val, 26 of 28).
@@ -245,8 +251,8 @@ Named events show the same pattern:
 The honest limit of a day-ahead system is the surprise spike: sudden outages, wind or solar falling short of forecast, or unanticipated evening ramps.
 
 ### 4.8 Trends and the news behind them (Figures 10–11)
-- **ERCOT: spikes collapsed while demand grew.**
-  - Average load rose about 17% from 2023 to 2026, yet spike hours fell from 132 (2023) to 8 (2025) [12].
+- **ERCOT: spikes became rare while demand grew.**
+  - Average load rose about 17% from 2023 to 2026, yet spike hours fell from 132 (2023) to 24 (2024) and 8 (2025), and recovered only partly to 25 in Jan–Oct 2026 [12].
   - ERCOT's grid battery fleet nearly doubled in 2025 alone (7.8 → 13.9 GW) [13], [14], and the market monitor credits storage with fewer price spikes [15], [16].
   - The 2022–2023 training years contain the heat-driven scarcity era [17] (conservation appeals in July 2022 [18]; the Sept 6, 2023 emergency, EEA2 [19], [20]). That is concept drift with a physical cause, and it explains the scarce ERCOT test events.
 - **MISO: spikes grew every year** (83 → 102 → 233 → 365 hours).
@@ -348,3 +354,5 @@ All online sources accessed Nov. 26, 2026.
 [26] A. Durish Cook, "MISO enters Max Gen emergency in arctic blast," *RTO Insider*, Jan. 24, 2026. [Online]. Available: https://www.rtoinsider.com/124096-miso-enters-max-gen-emergency-in-arctic-blast/
 
 [27] D. B. Patton, "IMM quarterly report: Summer 2025," Potomac Economics, presented to the MISO Market Subcommittee, Sep. 30, 2025. [Online]. Available: https://www.potomaceconomics.com/wp-content/uploads/2025/11/IMM-Quarterly-Report_Summer-2025-MSC.pdf
+
+[28] Midcontinent Independent System Operator, Inc., "Order on compliance filing," 153 FERC ¶ 61,317, Docket Nos. ER15-2256-000 and EL14-25-000, Federal Energy Regulatory Commission, Dec. 17, 2015. [Online]. Available: https://ferc.gov/sites/default/files/2020-05/E-8_57.pdf. Accessed: Dec. 12, 2026.
