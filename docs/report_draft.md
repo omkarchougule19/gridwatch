@@ -24,7 +24,7 @@ A spike is an hour at or above the region's 99th percentile of training-period p
 - Ablations show that most of the signal comes from tomorrow's day-ahead market price.
 - **That price alone is a stronger ranking than our models.** Ranking MISO hours by it, with no learning, scores 0.47, significantly better than the logistic regression (p < 0.002). Improving the logistic regression with log prices, an L1 penalty and monthly retraining raises it to 0.45, which closes most of the gap but does not beat the market price (section 4.9).
 - The model catches nearly all spike hours of headline events such as Winter Storm Fern, but only 62% of "surprise" spikes that the day-ahead market did not anticipate.
-- ERCOT's spikes almost vanished after 2023, consistent with its battery-storage build-out, leaving too few test events (11) to separate models.
+- ERCOT's spikes became much rarer after 2023 (132 hours in 2023, 8 in 2025, 25 in Jan–Oct 2026), consistent with its battery-storage build-out, leaving too few test events (11) to separate models.
 
 ---
 
@@ -261,16 +261,22 @@ Each run retrains MISO logistic regression with one feature group removed.
 | Curated PR-AUC | MISO (28 events, base rate 13%) | ERCOT (4 events) |
 |---|---|---|
 | Rule | 0.178 | 0.015 |
+| kNN | 0.462 (p = 0.06) * | 0.397 * |
+| Naive Bayes | 0.353 (p = 0.006) | 0.140 |
 | **Logistic regression** | **0.568** [0.31, 0.77] | 0.349 |
+| Random forest | 0.220 (p < 0.001) | 0.262 |
+| XGBoost | 0.156 (p < 0.001) | 0.163 |
 | MLP | 0.473 (p = 0.32) | 0.196 |
-| Chronos-2 fine-tuned | 0.325 (p = 0.06) | 0.049 |
-| Random forest / XGBoost | 0.220 / 0.156 (p < 0.001) | 0.262 / 0.163 |
+| Chronos-2 zero-shot | 0.333 (p = 0.03) | 0.045 * |
+| Chronos-2 fine-tuned | 0.325 (p = 0.06) | 0.049 * |
+
+\* alerts on every hour (alert rate 1.0) at the validation-tuned threshold in that column. ERCOT has only 4 events here, so no ERCOT ranking is meaningful.
 
 Precision is inflated in this view because the windows are enriched with spikes, so we compare models *within* it only.
 
 Breakdown by window type (MISO, logistic regression):
-- documented events: **69 of 70** spike hours caught;
-- other extreme heat: 15 of 19;
+- documented events (Winter Storm Fern and Sept 2026 heat dome windows): **69 of 70** spike hours caught;
+- other extreme heat: 15 of 19 spike hours;
 - **matched normal-weather days: 33 of 51**. Spikes also happen in mild weather, and those are harder.
 
 ERCOT's hottest test week (Aug 17–24, 2026; forecast up to 109 °F, load about 90 GW) had only **one** spike hour, and the model correctly stayed mostly quiet.
@@ -281,7 +287,7 @@ We split the MISO test spike hours by whether the day-ahead market had already p
 - **"Surprise" spikes** (DA price below the threshold): 262 hours, **62% caught**.
 - ERCOT: 100% vs 20%.
 
-Named events show the same pattern:
+Named events (counted over the whole event, not just the curated windows) show the same pattern:
 - Winter Storm Fern (MISO, 69 of 69);
 - the Sept 2026 heat dome (15 of 15);
 - the June 2025 heat wave (val, 26 of 28).
@@ -289,8 +295,8 @@ Named events show the same pattern:
 The honest limit of a day-ahead system is the surprise spike: sudden outages, wind or solar falling short of forecast, or unanticipated evening ramps.
 
 ### 4.8 Trends and the news behind them (Figures 10–11)
-- **ERCOT: spikes collapsed while demand grew.**
-  - Average load rose about 17% from 2023 to 2026, yet spike hours fell from 132 (2023) to 8 (2025) [12].
+- **ERCOT: spikes became rare while demand grew.**
+  - Average load rose about 17% from 2023 to 2026, yet spike hours fell from 132 (2023) to 24 (2024) and 8 (2025), and recovered only partly to 25 in Jan–Oct 2026 [12].
   - ERCOT's grid battery fleet nearly doubled in 2025 alone (7.8 → 13.9 GW) [13], [14], and the market monitor credits storage with fewer price spikes [15], [16].
   - The 2022–2023 training years contain the heat-driven scarcity era [17] (conservation appeals in July 2022 [18]; the Sept 6, 2023 emergency, EEA2 [19], [20]). That is concept drift with a physical cause, and it is consistent with the scarce ERCOT test events.
 - **MISO: spikes grew every year** (83 → 102 → 233 → 365 hours).
