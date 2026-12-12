@@ -290,13 +290,13 @@ def fig_news_timeline(data, cfg):
         ax.set_ylim(0, top * 1.05)
         ax.set_ylabel("spike hours / month")
         ax.set_title(f"{r}: spike hours per month and the news behind them")
-    fig.suptitle("Spike clusters line up with named heat waves and winter storms; ERCOT's quiet 2024–25 follows its "
-                 "battery boom", x=0.01, ha="left", fontsize=12, color=INK)
+    fig.suptitle("Spike clusters line up with named heat waves and winter storms; ERCOT's quiet 2024–25 coincides "
+                 "with its battery build-out", x=0.01, ha="left", fontsize=12, color=INK)
     save(fig, "10_spikes_and_news.png")
 
 
 def fig_load_vs_spikes(data):
-    """11: yearly average load vs yearly spike hours: in ERCOT load keeps rising while spikes collapse."""
+    """11: yearly average load vs yearly spike hours: in ERCOT load keeps rising while spikes become rare."""
     fig, axes = plt.subplots(2, 2, figsize=(11, 5.4), sharex="col")
     for j, (r, d) in enumerate(data.items()):
         df, y = d["df"], d["y"]["y_price"]
@@ -313,7 +313,7 @@ def fig_load_vs_spikes(data):
                 ax.set_title(r)
         axes[1, j].set_xticks(load.index)
     axes[1, 0].text(2025.5, 120, "2021 = Apr–Dec, 2026 = Jan–Oct", fontsize=7.5, color=MUTED, ha="right")
-    fig.suptitle("ERCOT: load keeps rising (+17% since 2023) yet spike hours collapse. MISO: load +7%, spike hours up 3–4×",
+    fig.suptitle("ERCOT: load keeps rising (+17% since 2023) yet spikes became rare. MISO: load +7%, spike hours up more than 4×",
                  x=0.01, ha="left", fontsize=12, color=INK)
     save(fig, "11_load_vs_spike_hours_by_year.png")
 

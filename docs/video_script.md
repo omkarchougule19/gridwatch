@@ -31,7 +31,7 @@ Here is a real example: Winter Storm Fern, January 26, 2026, in MISO. At 2 PM th
 ### Avni: what carries the signal, trends and news (slides 10-12)
 Removing the day-ahead price from the original model cuts its score by more than half. Removing weather or load changes almost nothing, probably because the market already prices them in.
 
-The two grids moved in opposite directions. ERCOT went from 132 spike hours in 2023 to just 8 in 2025, even though demand grew. That fits its battery boom: capacity went from about 8 to 14 gigawatts in 2025 alone.
+The two grids moved in opposite directions. ERCOT went from 132 spike hours in 2023 to just 8 in 2025, even though demand grew, with a small rebound to 25 by October 2026. That fits its battery boom: capacity went from about 8 to 14 gigawatts in 2025 alone.
 
 MISO went the other way, from 83 spike hours in 2023 to 365 by October 2026, as reserve margins shrank. The biggest clusters match real emergencies, such as Winter Storm Fern in January 2026 and the September 2026 heat dome. This matters for the model too. In training, the day-ahead market had already priced in only 6 percent of MISO spikes. In the test period it was 45 percent. So the relationship the model learns keeps changing, which is why we tried retraining it every month. The news links are correlations; we did not prove the causes.
 

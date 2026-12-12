@@ -24,7 +24,7 @@ GridWatch is a **classifier, not a price forecaster**.
 | 8 | `08_model_comparison_test.png` | Test PR-AUC for all models and for the day-ahead price alone, with 95% bootstrap CIs and the random-guess line | Headline result: in MISO logistic regression is the best learned model, but the day-ahead price alone ranks better; ERCOT CIs are too wide to pick a winner |
 | 9 | `09_feature_ablation_miso.png` | MISO test PR-AUC when each feature group is removed | Removing the day-ahead price halves the score; weather and load add nothing on top of it |
 | 10 | `10_spikes_and_news.png` | Monthly spike hours annotated with the real-world events behind them | Ties the data to news: heat waves, winter storms, the ERCOT battery boom (sources in `docs/trends_and_news.md`) |
-| 11 | `11_load_vs_spike_hours_by_year.png` | Yearly average load vs yearly spike hours | ERCOT's load rises while its spikes collapse (batteries); MISO's spikes grow 3–4× (tighter supply) |
+| 11 | `11_load_vs_spike_hours_by_year.png` | Yearly average load vs yearly spike hours | ERCOT's load rises while its spikes become rare (alongside its battery build-out); MISO's spikes grow more than 4× from 2023 to 2026 (alongside tighter supply) |
 | 12 | `12_one_model_ladder.png` | MISO test PR-AUC as logistic regression is improved one decision at a time | How each course idea changes the score, next to the day-ahead price alone |
 | 13 | `13_one_model_weights.png` | Largest weights of the improved model | It relies mostly on tomorrow's day-ahead price |
 | 14 | `14_one_model_pr_calibration.png` | Precision-recall and calibration of the improved model | The alert trade-off, and how far the probabilities can be trusted |
