@@ -104,7 +104,7 @@ Unit tests (`tests/test_core.py`) check that every load feature only uses values
 - a matched normal-weather control window for each, of the same length, within 4 weeks;
 - windows overlapping documented grid emergencies (Winter Storm Fern, Jan 2026 [4], [5]; the MISO heat dome, Sept 2026 [6]) are tagged with their source.
 
-Windows are selected on **weather only**, never on prices, so hot or cold windows without spikes stay in as hard negatives. One team member (Avni) reviewed every row and flagged five controls that fall in a different month from their event.
+Windows are selected on **weather only**, never on prices, so hot or cold windows without spikes stay in as hard negatives. Two team members (Ayush and Avni) each reviewed every row. They kept five controls that fall in a different month from their event, and these are flagged in the file.
 
 **What the data looks like:**
 - Figures 1–3 show the price series and threshold, spike counts per month, and when spikes happen (summer late afternoons, and MISO winter mornings and evenings).
@@ -296,7 +296,7 @@ The honest limit of a day-ahead system is the surprise spike: sudden outages, wi
 
 ### 4.8 Trends and the news behind them (Figures 10–11)
 - **ERCOT: spikes became rare while demand grew.**
-  - Average load rose about 17% from 2023 to 2026, yet spike hours fell from 132 (2023) to 24 (2024) and 8 (2025), and recovered only partly to 25 in Jan–Oct 2026 [12].
+  - In our data, average load rose about 17% from 2023 to 2026, yet spike hours fell from 132 (2023) to 24 (2024) and 8 (2025), and recovered only partly to 25 in Jan–Oct 2026. Industry analysis also describes weak 2025 battery revenues in ERCOT [12].
   - ERCOT's grid battery fleet nearly doubled in 2025 alone (7.8 → 13.9 GW) [13], [14], and the market monitor credits storage with fewer price spikes [15], [16].
   - The 2022–2023 training years contain the heat-driven scarcity era [17] (conservation appeals in July 2022 [18]; the Sept 6, 2023 emergency, EEA2 [19], [20]). That is concept drift with a physical cause, and it is consistent with the scarce ERCOT test events.
 - **MISO: spikes grew every year** (83 → 102 → 233 → 365 hours).
