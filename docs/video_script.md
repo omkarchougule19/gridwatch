@@ -1,6 +1,6 @@
 # Video script and slide corrections (target about 5:30, limit 5-6 min)
 
-**Use this as a draft.** Each speaker should reword their part so it sounds like them. The course does not allow AI-generated slides or video, so the team builds the slides and records the video. `GridWatch_corrected_reference.pptx` (kept locally, not in git) holds the corrected facts to build from. Check with course staff if it is unclear whether a drafted script is allowed.
+**Use this as a draft.** Each speaker should reword their part so it sounds like them. The course does not allow AI-generated slides or video, so the team builds the slides and records the video. `GridWatch.pptx` (shared in the team zip, not in git) holds the corrected facts to build from. Check with course staff if it is unclear whether a drafted script is allowed.
 
 ## Script
 
@@ -42,7 +42,7 @@ Our takeaway: public information at 2 PM can warn of most MISO price spikes, wit
 
 ## What was wrong in the original deck (original slide numbers)
 
-All of these are fixed in the reference deck.
+All of these are fixed in the current `GridWatch.pptx`.
 
 | Slide | Change | Correct fact |
 |---|---|---|
