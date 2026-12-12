@@ -310,8 +310,8 @@ We split the project between the four of us and made the main decisions together
 |---|---|---|
 | Omkar | Code | Shared the code equally with Ayush: data pipeline, features, model training, evaluation and predictions. |
 | Ayush | Code | Shared the code equally with Omkar: data pipeline, features, model training, evaluation and predictions. |
-| Avni | Report, approach | Led the report, including the references and the review of the curated test windows. Shared the modelling approach and fine-tuning with Trupti. |
-| Trupti | Slides, approach | Made all the slides. Shared the modelling approach and fine-tuning with Avni. |
+| Avni | Report, slides | Led the report, including the references and the review of the curated test windows. Made all the slides. |
+| Trupti | Approach | Led the modelling approach and fine-tuning. |
 
 ## Code and reproducibility
 Code: https://github.com/omkarchougule19/gridwatch. To reproduce:
