@@ -46,16 +46,16 @@ We split the data by time and never shuffled it. In the table, spike hours less 
 
 *Figure 1: What is known at the 2 PM issue time.*
 
-**A timing problem we found in MISO.** ERCOT posts its day-ahead prices at about 13:30 CT, before our issue time. MISO posts two versions: *ex-ante* prices at 12:30 CT and *ex-post* prices between 12:30 and 15:30 CT [28]. Our MISO table holds the ex-post version, which can appear after 2 PM. To see whether this mattered, we downloaded the ex-ante prices for all 1,400 days and refitted the key models. The two versions differ by a median of only $0.01/MWh, and MISO test PR-AUC barely moves: 0.343 → 0.347 for logistic regression, 0.448 → 0.449 for the improved version, and 0.467 → 0.468 for the day-ahead price alone. All other MISO numbers in this report use the ex-post prices.
+**A timing problem we found in MISO.** ERCOT posts its day-ahead prices at about 13:30 CT, before our issue time. MISO posts two versions: *ex-ante* prices at 12:30 CT and *ex-post* prices between 12:30 and 15:30 CT [4]. Our MISO table holds the ex-post version, which can appear after 2 PM. To see whether this mattered, we downloaded the ex-ante prices for all 1,400 days and refitted the key models. The two versions differ by a median of only $0.01/MWh, and MISO test PR-AUC barely moves: 0.343 → 0.347 for logistic regression, 0.448 → 0.449 for the improved version, and 0.467 → 0.468 for the day-ahead price alone. All other MISO numbers in this report use the ex-post prices.
 
-**Our own evaluation set.** Alongside the continuous test period, we built a set of curated windows (`data/external/test_events.csv`) using a rule we fixed before looking at any model output. For each region we took the 10 hottest and 10 coldest forecast days, grouped them into windows, and paired each window with a normal-weather control of the same length within 4 weeks. Windows that overlap documented emergencies, namely Winter Storm Fern [4], [5] and the September 2026 MISO heat dome [6], are tagged with their source. We chose the windows by weather and never by price, so extreme days without spikes stay in as difficult negatives. Two team members (Ayush and Avni) each reviewed every row. They kept five controls that fall in a different month from their event, and these are flagged in the file.
+**Our own evaluation set.** Alongside the continuous test period, we built a set of curated windows (`data/external/test_events.csv`) using a rule we fixed before looking at any model output. For each region we took the 10 hottest and 10 coldest forecast days, grouped them into windows, and paired each window with a normal-weather control of the same length within 4 weeks. Windows that overlap documented emergencies, namely Winter Storm Fern [5], [6] and the September 2026 MISO heat dome [7], are tagged with their source. We chose the windows by weather and never by price, so extreme days without spikes stay in as difficult negatives. Two team members (Ayush and Avni) each reviewed every row. They kept five controls that fall in a different month from their event, and these are flagged in the file.
 
 ![Daily maximum real-time price, with the spike threshold and data splits](visuals/01_prices_and_threshold.png)
 
 *Figure 2: Daily maximum real-time price, with the spike threshold and data splits.*
 
 ## 3. ML approach
-All models are course topics [7], implemented with scikit-learn [8] unless noted.
+All models are course topics [8], implemented with scikit-learn [9] unless noted.
 
 | Model | Course topic | Notes |
 |---|---|---|
@@ -64,9 +64,9 @@ All models are course topics [7], implemented with scikit-learn [8] unless noted
 | Logistic regression | linear models | L2, C ∈ {0.01, 0.1, 1}, class-balanced |
 | Gaussian Naive Bayes | probabilistic | |
 | Random forest | trees and ensembles | 300 trees, depth ∈ {8, 16, none}, balanced subsampling |
-| XGBoost [9] | boosting | depth ∈ {3, 6}, learning rate ∈ {0.03, 0.1}, `scale_pos_weight` |
+| XGBoost [10] | boosting | depth ∈ {3, 6}, learning rate ∈ {0.03, 0.1}, `scale_pos_weight` |
 | MLP | neural networks | (64, 32), early stopping, α ∈ {1e-4, 1e-2}, balanced sample weights |
-| Chronos-2, zero-shot and fine-tuned [10], [11] | foundation models | Price quantiles 34 h ahead from 512 h of price history, converted to P(price ≥ threshold) |
+| Chronos-2, zero-shot and fine-tuned [11], [12] | foundation models | Price quantiles 34 h ahead from 512 h of price history, converted to P(price ≥ threshold) |
 
 **Training.** Every scikit-learn and XGBoost model went through the same steps. We filled missing values with the median, standardized the features, and tuned hyperparameters on the training period with `TimeSeriesSplit(4)`, scored by average precision. Class or sample weights handle the imbalance; without them the MLP collapsed on MISO. We then calibrated the probabilities with isotonic regression on the validation year and picked the highest alert threshold that still reached 70% recall there. The rule baseline has nothing to tune and uses a threshold of 0.5. We fine-tuned Chronos-2 for 1,000 steps (learning rate 1e-5) on training-period prices only, and then calibrated it the same way.
 
@@ -152,9 +152,9 @@ These windows contain more spikes than normal, so the scores should only be comp
 To see where the model struggles, we split the MISO test spike hours by whether the day-ahead price was already above the threshold. When the market had already priced in trouble (211 hours), the model caught 97% of the spikes, including all 69 hours of Winter Storm Fern. When it had not (262 hours), the model caught only 62%. These surprise spikes probably come from sudden outages, wind or solar falling short of forecast, and evening ramps that nobody expected, none of which our inputs cover.
 
 ### 4.8 Trends and the news behind them
-**In ERCOT, spikes became rare while demand grew.** In our data, average load rose about 17% from 2023 to 2026. Over the same years, spike hours fell from 132 (2023) to 24 (2024) and 8 (2025), then recovered partly to 25 in Jan–Oct 2026. Battery storage is probably part of the reason. The fleet nearly doubled in 2025 (7.8 → 13.9 GW) [13], [14], the market monitor credits storage with fewer price spikes [15], [16], and industry analysis describes weak battery revenues that year [12]. Our training years, in contrast, include the heat-driven scarcity of 2022 and 2023 [17]–[20].
+**In ERCOT, spikes became rare while demand grew.** In our data, average load rose about 17% from 2023 to 2026. Over the same years, spike hours fell from 132 (2023) to 24 (2024) and 8 (2025), then recovered partly to 25 in Jan–Oct 2026. Battery storage is probably part of the reason. The fleet nearly doubled in 2025 (7.8 → 13.9 GW) [13], [14], the market monitor credits storage with fewer price spikes [15], [16], and industry analysis describes weak battery revenues that year [17]. Our training years, in contrast, include the heat-driven scarcity of 2022 and 2023 [18]–[21].
 
-**In MISO, spikes grew every year,** from 83 hours in 2023 to 102, 233 and then 365 in 2026. Over the same period reserve margins shrank [21]–[23], capacity prices hit a record ($666.50/MW-day for summer 2025/26, up from $30) [21], [22], and gas prices rose [24], [25]. The largest episodes line up with documented emergencies: the June 2025 heat wave [27], Winter Storm Fern [5], [26] and the September 2026 heat dome [6].
+**In MISO, spikes grew every year,** from 83 hours in 2023 to 102, 233 and then 365 in 2026. Over the same period reserve margins shrank [22]–[24], capacity prices hit a record ($666.50/MW-day for summer 2025/26, up from $30) [22], [23], and gas prices rose [25], [26]. The largest episodes line up with documented emergencies: the June 2025 heat wave [27], Winter Storm Fern [6], [28] and the September 2026 heat dome [7].
 
 Figure 6 marks these events. The explanations fit our data, but we did not test them causally.
 
@@ -208,8 +208,13 @@ We split the project between the four of us and made the main decisions together
 ## Code and reproducibility
 The repository README lists the commands to rebuild the data, train and evaluate every model, and redraw the figures. `scripts/da_price_reference.py`, `scripts/one_model.py --test`, `scripts/exante_check.py` and `scripts/predict.py` reproduce section 4.9 and the MISO timing check. Chronos-2 runs in `notebooks/chronos_colab.ipynb`, and `DECISIONS.md` logs our decisions.
 
+**Data.** All raw data come from the public sources in section 2 and are downloaded by `scripts/download/` and `src/gridwatch/data/ingest.py`. The processed hourly tables are not committed, but the README commands rebuild them. Our own evaluation set, the curated test windows with their controls and reviewer checks, is committed as `data/external/test_events.csv`.
+
+## Acknowledgements
+We thank the CS441 course staff for their feedback on our proposal and for meeting with us during the project. We also thank the providers of the public data and tools we built on: the U.S. Energy Information Administration for EIA-930 [1], Grid Status for the `gridstatus` library [2], Open-Meteo for its archive of past weather forecasts [3], ERCOT and MISO for their market data, and the authors of scikit-learn [9], XGBoost [10] and Chronos-2 [12]. We ran Chronos-2 on Google Colab.
+
 ## References
-All online sources accessed Nov. 26, 2026, except [28], accessed Dec. 12, 2026.
+All online sources accessed Nov. 26, 2026, except [4], accessed Dec. 12, 2026.
 
 [1] U.S. Energy Information Administration, "Hourly electric grid monitor (Form EIA-930)," API v2, dataset electricity/rto/region-data. [Online]. Available: https://www.eia.gov/electricity/gridmonitor/
 
@@ -217,23 +222,23 @@ All online sources accessed Nov. 26, 2026, except [28], accessed Dec. 12, 2026.
 
 [3] Open-Meteo, "Previous Runs API" (NOAA GFS, model `gfs_seamless`). [Online]. Available: https://open-meteo.com/en/docs/previous-runs-api
 
-[4] Electric Reliability Council of Texas (ERCOT), "Winter Storm Fern – January 2026: Post-event report," Jan. 28, 2026. [Online]. Available: https://www.ercot.com/files/docs/2026/01/28/ERCOT-Post-Event-Report-Winter-Storm-Fern.pdf
+[4] MISO, *Energy and Operating Reserve Markets Business Practices Manual*, BPM-002-r23, effective Sep. 30, 2022. [Online]. Available: https://psc.ky.gov/pscecf/2022-00402/rick.lovekamp@lge-ku.com/06092023010851/09-PSC_DR4_LGE_KU_Attach_to_Q04(b)_-_MISO_BPM_002_-_Attach_6.pdf
 
-[5] Midcontinent Independent System Operator (MISO), "Overview of Winter Storm Fern," presented to the Reliability Subcommittee, Feb. 17, 2026. [Online]. Available: https://cdn.misoenergy.org/20260217%20RSC%20Item%2005%20Winter%20Storm%20Fern%20Report741721.pdf
+[5] Electric Reliability Council of Texas (ERCOT), "Winter Storm Fern – January 2026: Post-event report," Jan. 28, 2026. [Online]. Available: https://www.ercot.com/files/docs/2026/01/28/ERCOT-Post-Event-Report-Winter-Storm-Fern.pdf
 
-[6] A. Durish Cook, "MISO enters emergency in early Sept. heat, breaks demand record," *RTO Insider*, Sep. 3, 2026. [Online]. Available: https://www.rtoinsider.com/142336-miso-enters-emergency-in-early-sept-heat/
+[6] Midcontinent Independent System Operator (MISO), "Overview of Winter Storm Fern," presented to the Reliability Subcommittee, Feb. 17, 2026. [Online]. Available: https://cdn.misoenergy.org/20260217%20RSC%20Item%2005%20Winter%20Storm%20Fern%20Report741721.pdf
 
-[7] D. Forsyth, *Applied Machine Learning*. Cham, Switzerland: Springer, 2019.
+[7] A. Durish Cook, "MISO enters emergency in early Sept. heat, breaks demand record," *RTO Insider*, Sep. 3, 2026. [Online]. Available: https://www.rtoinsider.com/142336-miso-enters-emergency-in-early-sept-heat/
 
-[8] F. Pedregosa *et al.*, "Scikit-learn: Machine learning in Python," *J. Mach. Learn. Res.*, vol. 12, pp. 2825–2830, 2011.
+[8] D. Forsyth, *Applied Machine Learning*. Cham, Switzerland: Springer, 2019.
 
-[9] T. Chen and C. Guestrin, "XGBoost: A scalable tree boosting system," in *Proc. 22nd ACM SIGKDD Int. Conf. Knowl. Discov. Data Min. (KDD)*, San Francisco, CA, USA, 2016, pp. 785–794, doi: 10.1145/2939672.2939785.
+[9] F. Pedregosa *et al.*, "Scikit-learn: Machine learning in Python," *J. Mach. Learn. Res.*, vol. 12, pp. 2825–2830, 2011.
 
-[10] A. F. Ansari *et al.*, "Chronos: Learning the language of time series," *Trans. Mach. Learn. Res.*, 2024. [Online]. Available: https://arxiv.org/abs/2403.07815
+[10] T. Chen and C. Guestrin, "XGBoost: A scalable tree boosting system," in *Proc. 22nd ACM SIGKDD Int. Conf. Knowl. Discov. Data Min. (KDD)*, San Francisco, CA, USA, 2016, pp. 785–794, doi: 10.1145/2939672.2939785.
 
-[11] A. F. Ansari *et al.*, "Chronos-2: From univariate to universal forecasting," 2025, *arXiv:2510.15821*.
+[11] A. F. Ansari *et al.*, "Chronos: Learning the language of time series," *Trans. Mach. Learn. Res.*, 2024. [Online]. Available: https://arxiv.org/abs/2403.07815
 
-[12] L. Hotz, "Why were ERCOT battery revenues so low in 2025?," Modo Energy, Feb. 3, 2026. [Online]. Available: https://modoenergy.com/research/why-were-ercot-battery-revenues-so-low-in-2025-weather-energy-arbitrage-builodout
+[12] A. F. Ansari *et al.*, "Chronos-2: From univariate to universal forecasting," 2025, *arXiv:2510.15821*.
 
 [13] Modo Energy, "ERCOT annual buildout report: Battery capacity reaches 14 GW entering 2026," Feb. 2, 2026. [Online]. Available: https://modoenergy.com/research/en/ercot-battery-buildout-2025-annual-report
 
@@ -243,26 +248,26 @@ All online sources accessed Nov. 26, 2026, except [28], accessed Dec. 12, 2026.
 
 [16] D. Wamsted and S. Feaster, "Despite record summer demand, solar, storage kept ERCOT prices low," Institute for Energy Economics and Financial Analysis (IEEFA), 2026. [Online]. Available: https://ieefa.org/resources/despite-record-summer-demand-solar-storage-kept-ercot-prices-low
 
-[17] Ascend Analytics, "Can ERCOT's energy supply keep pace with soaring demand appetite?," Jul. 31, 2026. [Online]. Available: https://www.ascendanalytics.com/blog/ercot-market-outlook-scarcity-pricing-load-growth
+[17] L. Hotz, "Why were ERCOT battery revenues so low in 2025?," Modo Energy, Feb. 3, 2026. [Online]. Available: https://modoenergy.com/research/why-were-ercot-battery-revenues-so-low-in-2025-weather-energy-arbitrage-builodout
 
-[18] ERCOT, "ERCOT issues conservation appeal to Texans and businesses," press release, Jul. 13, 2022. [Online]. Available: https://www.ercot.com/news/release/2022-07-13-ercot-issues-conservation
+[18] Ascend Analytics, "Can ERCOT's energy supply keep pace with soaring demand appetite?," Jul. 31, 2026. [Online]. Available: https://www.ascendanalytics.com/blog/ercot-market-outlook-scarcity-pricing-load-growth
 
-[19] ERCOT, "ERCOT has initiated Energy Emergency Alert Level 2 (EEA 2), conservation is critical," press release, Sep. 6, 2023. [Online]. Available: https://www.ercot.com/news/release/2023-09-06-ercot-has-initiated
+[19] ERCOT, "ERCOT issues conservation appeal to Texans and businesses," press release, Jul. 13, 2022. [Online]. Available: https://www.ercot.com/news/release/2022-07-13-ercot-issues-conservation
 
-[20] A. Bennitt, "ERCOT south wind contributed to EEA2 event," Yes Energy, Nov. 15, 2023. [Online]. Available: https://www.yesenergy.com/blog/ercot-south-wind-contributed-to-eea-2-event
+[20] ERCOT, "ERCOT has initiated Energy Emergency Alert Level 2 (EEA 2), conservation is critical," press release, Sep. 6, 2023. [Online]. Available: https://www.ercot.com/news/release/2023-09-06-ercot-has-initiated
 
-[21] Voltus, "MISO's 2025 PRA: Why high prices are likely here to stay & how you can benefit," May 8, 2025. [Online]. Available: https://www.voltus.co/blog/miso-2025-pra
+[21] A. Bennitt, "ERCOT south wind contributed to EEA2 event," Yes Energy, Nov. 15, 2023. [Online]. Available: https://www.yesenergy.com/blog/ercot-south-wind-contributed-to-eea-2-event
 
-[22] Enel North America, "MISO's 2025 capacity auction results: Summer prices soar," May 14, 2025. [Online]. Available: https://www.enelnorthamerica.com/insights/blogs/miso-2025-capacity-auction-results
+[22] Voltus, "MISO's 2025 PRA: Why high prices are likely here to stay & how you can benefit," May 8, 2025. [Online]. Available: https://www.voltus.co/blog/miso-2025-pra
 
-[23] Enverus, "PJM and MISO winter outlook: A mild season with thin margins," Nov. 9, 2026. [Online]. Available: https://www.enverus.com/blog/pjm-and-miso-2026-winter-outlook-thin-margin/
+[23] Enel North America, "MISO's 2025 capacity auction results: Summer prices soar," May 14, 2025. [Online]. Available: https://www.enelnorthamerica.com/insights/blogs/miso-2025-capacity-auction-results
 
-[24] C. Milton, "IMM quarterly report: Spring 2025," Potomac Economics, presented to the MISO Market Subcommittee, Jul. 10, 2025. [Online]. Available: https://www.potomaceconomics.com/wp-content/uploads/2025/06/IMM-Quarterly-Report_Spring-2025-MSC.pdf
+[24] Enverus, "PJM and MISO winter outlook: A mild season with thin margins," Nov. 9, 2026. [Online]. Available: https://www.enverus.com/blog/pjm-and-miso-2026-winter-outlook-thin-margin/
 
-[25] C. Milton, "IMM quarterly report: Winter 2026," Potomac Economics, presented to the MISO Markets Committee of the Board of Directors, Mar. 24, 2026. [Online]. Available: https://cdn.misoenergy.org/20260324%20Markets%20Committee%20of%20the%20BOD%20Item%2009%20IMM%20Quarterly%20Report746764.pdf
+[25] C. Milton, "IMM quarterly report: Spring 2025," Potomac Economics, presented to the MISO Market Subcommittee, Jul. 10, 2025. [Online]. Available: https://www.potomaceconomics.com/wp-content/uploads/2025/06/IMM-Quarterly-Report_Spring-2025-MSC.pdf
 
-[26] A. Durish Cook, "MISO enters Max Gen emergency in arctic blast," *RTO Insider*, Jan. 24, 2026. [Online]. Available: https://www.rtoinsider.com/124096-miso-enters-max-gen-emergency-in-arctic-blast/
+[26] C. Milton, "IMM quarterly report: Winter 2026," Potomac Economics, presented to the MISO Markets Committee of the Board of Directors, Mar. 24, 2026. [Online]. Available: https://cdn.misoenergy.org/20260324%20Markets%20Committee%20of%20the%20BOD%20Item%2009%20IMM%20Quarterly%20Report746764.pdf
 
 [27] D. B. Patton, "IMM quarterly report: Summer 2025," Potomac Economics, presented to the MISO Market Subcommittee, Sep. 30, 2025. [Online]. Available: https://www.potomaceconomics.com/wp-content/uploads/2025/11/IMM-Quarterly-Report_Summer-2025-MSC.pdf
 
-[28] MISO, *Energy and Operating Reserve Markets Business Practices Manual*, BPM-002-r23, effective Sep. 30, 2022. [Online]. Available: https://psc.ky.gov/pscecf/2022-00402/rick.lovekamp@lge-ku.com/06092023010851/09-PSC_DR4_LGE_KU_Attach_to_Q04(b)_-_MISO_BPM_002_-_Attach_6.pdf
+[28] A. Durish Cook, "MISO enters Max Gen emergency in arctic blast," *RTO Insider*, Jan. 24, 2026. [Online]. Available: https://www.rtoinsider.com/124096-miso-enters-max-gen-emergency-in-arctic-blast/
