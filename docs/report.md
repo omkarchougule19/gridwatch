@@ -208,6 +208,11 @@ We split the project between the four of us and made the main decisions together
 ## Code and reproducibility
 The repository README lists the commands to rebuild the data, train and evaluate every model, and redraw the figures. `scripts/da_price_reference.py`, `scripts/one_model.py --test`, `scripts/exante_check.py` and `scripts/predict.py` reproduce section 4.9 and the MISO timing check. Chronos-2 runs in `notebooks/chronos_colab.ipynb`, and `DECISIONS.md` logs our decisions.
 
+**Data.** All raw data come from the public sources in section 2 and are downloaded by `scripts/download/` and `src/gridwatch/data/ingest.py`. The processed hourly tables are not committed, but the README commands rebuild them. Our own evaluation set, the curated test windows with their controls and reviewer checks, is committed as `data/external/test_events.csv`.
+
+## Acknowledgements
+We thank the CS441 course staff for their feedback on our proposal and for meeting with us during the project. We also thank the providers of the public data and tools we built on: the U.S. Energy Information Administration for EIA-930 [1], Grid Status for the `gridstatus` library [2], Open-Meteo for its archive of past weather forecasts [3], ERCOT and MISO for their market data, and the authors of scikit-learn [9], XGBoost [10] and Chronos-2 [12]. We ran Chronos-2 on Google Colab.
+
 ## References
 All online sources accessed Nov. 26, 2026, except [4], accessed Dec. 12, 2026.
 
